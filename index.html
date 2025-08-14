@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pharma Pipeline Milestone Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f172a; --panel:#111827; --ink:#e5e7eb; --muted:#a1a1aa; --accent:#22d3ee; --ring:#334155;
+      --bubble1:#60a5fa; --bubble2:#fb7185; --bubble3:#fbbf24; --bubble4:#34d399;
+      --funnel1:#3b82f6; --funnel2:#ef4444; --funnel3:#f59e0b; --funnel4:#10b981;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:var(--ink);
+      background:linear-gradient(180deg,#0b1328 0%, #0a0f20 100%);}
+    .wrap{max-width:1100px;margin:24px auto;padding:16px;}
+    .title{font-size:clamp(22px,3vw,36px);font-weight:800;margin:4px 0 14px;text-align:center;}
+    .panel{background:rgba(255,255,255,.03);border:1px solid var(--ring);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+
+    .controls{padding:14px;display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:12px}
+    .controls h3{grid-column:1 / -1;margin:6px 0 4px;font-size:14px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.12em}
+    .field{display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.02);border:1px solid var(--ring);border-radius:12px;padding:10px}
+    label{font-size:12px;color:var(--muted)}
+    input[type="number"]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--ring);background:#0b1225;color:var(--ink);font-size:14px;outline:none}
+    input::placeholder{color:#7c8499}
+
+    .sec-head{margin:20px 0 10px;padding-left:2px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .actions{display:flex;gap:10px}
+    .btn{background:var(--accent);color:#001018;font-weight:700;border:none;padding:10px 14px;border-radius:12px;cursor:pointer}
+    .btn:hover{filter:brightness(1.05)}
+
+    /* Bubble view */
+    .graphic{margin-top:8px;padding:16px}
+    .stage-row{display:flex;gap:clamp(10px,3vw,28px);justify-content:space-between;align-items:center;height:320px;padding:8px 10px}
+    .stage{display:flex;flex-direction:column;align-items:center;width:100%}
+    .bubble{position:relative;display:grid;place-items:center;border-radius:9999px;color:#0a0f20;font-weight:800;text-align:center;line-height:1.05;
+      box-shadow:inset 0 0 0 6px rgba(255,255,255,.18),0 10px 20px rgba(0,0,0,.35);transition:width .15s,height .15s;user-select:none}
+    .bubble .stage-label{display:block;font-size:clamp(12px,1.4vw,18px);text-shadow:0 1px 0 rgba(255,255,255,.3)}
+    .bubble .count{display:block;margin-top:6px;font-weight:700;color:#001018;opacity:.85;font-size:clamp(11px,1.2vw,14px)}
+    .note{margin-top:10px;background:rgba(255,255,255,.04);border:1px dashed var(--ring);border-radius:12px;padding:8px 10px;width:100%;text-align:center;font-size:13px;color:var(--ink)}
+    .note b{color:#fff}
+    .help{margin-top:10px;text-align:center;color:#95a1c4;font-size:11px}
+    .help[data-html2canvas-ignore]{}
+
+    /* Horizontal funnel */
+    .funnel{padding:16px}
+    .funnel-canvas{position:relative;background:rgba(255,255,255,.02);border:1px solid var(--ring);border-radius:14px;padding:16px 14px 10px;overflow:hidden}
+    .funnel-stack{display:flex;flex-direction:column;gap:14px}
+    .frow{display:flex;align-items:center;gap:12px}
+    .barHolder{flex:0 0 100%; /* JS sets flex-basis to the computed width */ position:relative}
+    .bar{width:100%;height:64px;border-radius:10px;display:flex;align-items:center;gap:12px;padding:10px 12px;color:#001018;font-weight:800;
+      box-shadow:inset 0 0 0 4px rgba(255,255,255,.18),0 10px 20px rgba(0,0,0,.25);overflow:hidden}
+    .bar::before{content:"";position:absolute;inset:6px;border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.18),rgba(255,255,255,.06));pointer-events:none}
+    .tag{background:rgba(255,255,255,.85);color:#001018;font-weight:800;padding:2px 8px;border-radius:999px}
+    .stageVal{font-weight:800;color:#001018}
+    .info{flex:0 0 auto;min-width:210px;background:rgba(255,255,255,.07);border:1px solid var(--ring);border-radius:10px;padding:8px 10px;color:#dbe4ff;font-weight:700;font-size:14px;line-height:1.25;white-space:nowrap;display:none}
+
+    /* Vertical cone */
+    .cone{padding:16px}
+    .cone-canvas{position:relative;background:rgba(255,255,255,.02);border:1px solid var(--ring);border-radius:14px;padding:18px 14px 14px;overflow:hidden}
+    .cone-stack{display:flex;flex-direction:column;gap:14px}
+    .cone-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+    .slice{height:70px;border-radius:12px;display:flex;align-items:center;gap:12px;justify-content:center;padding:10px 12px;color:#001018;font-weight:800;
+      box-shadow:inset 0 0 0 4px rgba(255,255,255,.18),0 10px 20px rgba(0,0,0,.25);position:relative;margin-left:auto;margin-right:auto;width:100%}
+    .slice::before{content:"";position:absolute;inset:6px;border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.18),rgba(255,255,255,.06));pointer-events:none}
+    .cone-info{min-width:210px;background:rgba(255,255,255,.07);border:1px solid var(--ring);border-radius:10px;padding:8px 10px;color:#dbe4ff;font-weight:700;font-size:14px;line-height:1.25;white-space:nowrap;display:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">Pharma Pipeline Milestone Tracker</div>
+
+    <!-- Controls -->
+    <div class="panel controls" id="controls">
+      <h3>Enter pipeline counts</h3>
+      <div class="field"><label for="disc">Discovery – Molecules</label><input type="number" id="disc" value="5000" min="0" step="1"></div>
+      <div class="field"><label for="dili">Diligence – Molecules</label><input type="number" id="dili" value="129" min="0" step="1"></div>
+      <div class="field"><label for="dev">Development – Molecules</label><input type="number" id="dev" value="40" min="0" step="1"></div>
+      <div class="field"><label for="deliv">Delivery – Molecules</label><input type="number" id="deliv" value="9" min="0" step="1"></div>
+
+      <h3>Market inputs (for the last two stages)</h3>
+      <div class="field"><label for="tamDev">Development – TAM ($)</label><input type="number" id="tamDev" placeholder="e.g., 250000000" value="6436"></div>
+      <div class="field"><label for="royDev">Development – Baseline Royalty (%)</label><input type="number" id="royDev" placeholder="e.g., 5" value="6"></div>
+      <div class="field"><label for="tamDeliv">Delivery – TAM ($)</label><input type="number" id="tamDeliv" placeholder="e.g., 150000000" value="686"></div>
+      <div class="field"><label for="royDeliv">Delivery – Baseline Royalty (%)</label><input type="number" id="royDeliv" placeholder="e.g., 7.5" value="4"></div>
+    </div>
+
+    <!-- Bubble View -->
+    <div class="sec-head"><div>Bubble View</div><div class="actions"><button class="btn" id="downloadBubbles">Download PNG</button></div></div>
+    <div class="panel graphic" id="capture-bubbles">
+      <div class="stage-row" id="row">
+        <div class="stage"><div class="bubble" id="b1" style="background:var(--bubble1)"><div><span class="stage-label">Discovery</span><small class="count" id="c1">—</small></div></div></div>
+        <div class="stage"><div class="bubble" id="b2" style="background:var(--bubble2)"><div><span class="stage-label">Diligence</span><small class="count" id="c2">—</small></div></div></div>
+        <div class="stage"><div class="bubble" id="b3" style="background:var(--bubble3)"><div><span class="stage-label">Development</span><small class="count" id="c3">—</small></div></div><div class="note" id="note3">TAM: <b>–</b> • Baseline Royalty: <b>–</b></div></div>
+        <div class="stage"><div class="bubble" id="b4" style="background:var(--bubble4)"><div><span class="stage-label">Delivery</span><small class="count" id="c4">—</small></div></div><div class="note" id="note4">TAM: <b>–</b> • Baseline Royalty: <b>–</b></div></div>
+      </div>
+      <div class="help" data-html2canvas-ignore="true">Bubble area scales with molecules; layout auto-fits in the panel.</div>
+    </div>
+
+    <!-- Horizontal Funnel -->
+    <div class="sec-head"><div>Funnel View (Horizontal)</div><div class="actions"><button class="btn" id="downloadFunnel">Download PNG</button></div></div>
+    <div class="panel funnel" id="capture-funnel">
+      <div class="funnel-canvas">
+        <div class="funnel-stack" id="funnelStack"></div>
+        <div class="help" data-html2canvas-ignore="true">Bar width ∝ molecules. Molecules are on the bar unless it’s too thin; then the right pill shows “molecules • TAM • Royalty”.</div>
+      </div>
+    </div>
+
+    <!-- Vertical Cone -->
+    <div class="sec-head"><div>Funnel View (Vertical Cone)</div><div class="actions"><button class="btn" id="downloadCone">Download PNG</button></div></div>
+    <div class="panel cone" id="capture-cone">
+      <div class="cone-canvas">
+        <div class="cone-stack" id="coneStack"></div>
+        <div class="help" data-html2canvas-ignore="true">Centered slices; if a slice is narrow, the count moves to the pill (molecules first).</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    // Helpers
+    const fmtCurrency = v => (v===""||isNaN(v)) ? "–" :
+      new Intl.NumberFormat(undefined,{style:"currency",currency:"USD",maximumFractionDigits:0}).format(Number(v));
+    const fmtPercent = v => (v===""||isNaN(v)) ? "–" : (Number(v).toFixed(2).replace(/\.00$/,"") + "%");
+    const clamp = (v,min,max)=> Math.max(min, Math.min(max,v));
+
+    // Inputs
+    const inputs = {
+      disc: disc, dili: dili, dev: dev, deliv: deliv,
+      tamDev: tamDev, royDev: royDev, tamDeliv: tamDeliv, royDeliv: royDeliv
+    };
+
+    // Bubble refs
+    const bubbles = [b1,b2,b3,b4];
+    const counts  = [c1,c2,c3,c4];
+    const rowEl   = row;
+    const bubblePanel = document.getElementById('capture-bubbles');
+    const notes = { dev: note3, deliv: note4 };
+
+    // Stage meta
+    const stages = [
+      { key:'disc',  label:'Discovery',  color:'var(--funnel1)' },
+      { key:'dili',  label:'Diligence',  color:'var(--funnel2)' },
+      { key:'dev',   label:'Development',color:'var(--funnel3)' },
+      { key:'deliv', label:'Delivery',   color:'var(--funnel4)' },
+    ];
+
+    // Build Horizontal Funnel
+    const funnelStack = document.getElementById('funnelStack');
+    stages.forEach((s)=>{
+      const row = document.createElement('div'); row.className='frow';
+      const holder=document.createElement('div'); holder.className='barHolder';
+      const bar=document.createElement('div'); bar.className='bar'; bar.style.background=s.color;
+      bar.innerHTML=`<span class="tag">${s.label}</span><span class="stageVal" id="fv_${s.key}">0 molecules</span>`;
+      holder.appendChild(bar);
+      const info=document.createElement('div'); info.className='info'; info.id='fi_'+s.key;
+      row.appendChild(holder); row.appendChild(info); funnelStack.appendChild(row);
+    });
+
+    // Build Vertical Cone
+    const coneStack = document.getElementById('coneStack');
+    stages.forEach((s)=>{
+      const row=document.createElement('div'); row.className='cone-row';
+      const slice=document.createElement('div'); slice.className='slice'; slice.style.background=s.color;
+      slice.innerHTML=`<span class="tag">${s.label}</span><span class="stageVal inside" id="cv_${s.key}">0 molecules</span>`;
+      const info=document.createElement('div'); info.className='cone-info'; info.id='ci_'+s.key;
+      row.appendChild(slice); row.appendChild(info); coneStack.appendChild(row);
+    });
+
+    // Scaling (same for both funnels)
+    const MIN_PCT = 12;      // minimum width
+    const THIN_PCT = 16;     // below this we move label to pill
+    const GAMMA_WIDTH = 1.6; // separation curve (same both funnels)
+
+    function getDynamicMaxRadius(){
+      const rect = bubblePanel.getBoundingClientRect();
+      const gap = 24;
+      const per = (rect.width - gap*3) / 4;
+      const maxByWidth = Math.max(40, Math.floor(per/2) - 6);
+      const maxByHeight = Math.max(40, Math.floor((rect.height-80)/2));
+      return Math.max(40, Math.min(220, maxByWidth, maxByHeight));
+    }
+
+    function update(){
+      const vals = [Number(inputs.disc.value)||0, Number(inputs.dili.value)||0, Number(inputs.dev.value)||0, Number(inputs.deliv.value)||0];
+
+      // Bubble sizing + labels
+      vals.forEach((v,i)=> counts[i].textContent = `${v.toLocaleString()} molecules`);
+      const max = Math.max(...vals,1);
+      const gamma = 0.75, minR=34, maxR=getDynamicMaxRadius();
+      vals.forEach((v,i)=>{
+        const n = v<=0?0:Math.pow(v/max,gamma);
+        const r = Math.round(minR + (maxR-minR)*n);
+        bubbles[i].style.width = (r*2)+"px";
+        bubbles[i].style.height = (r*2)+"px";
+      });
+      rowEl.style.height = (getDynamicMaxRadius()*2 + 40) + "px";
+      notes.dev.innerHTML   = `TAM: <b>${fmtCurrency(inputs.tamDev.value)}</b> • Baseline Royalty: <b>${fmtPercent(inputs.royDev.value)}</b>`;
+      notes.deliv.innerHTML = `TAM: <b>${fmtCurrency(inputs.tamDeliv.value)}</b> • Baseline Royalty: <b>${fmtPercent(inputs.royDeliv.value)}</b>`;
+
+      // Horizontal funnel – true % widths via flex-basis
+      const fmax = Math.max(...vals,1);
+      stages.forEach((s)=>{
+        const v = Number(inputs[s.key].value)||0;
+        const frac = v<=0?0:v/fmax;
+        const widthPct = Math.round(MIN_PCT + (100-MIN_PCT)*Math.pow(frac, GAMMA_WIDTH));
+
+        const rowEl = Array.from(funnelStack.children).find(r => r.querySelector('#fv_'+s.key));
+        const holder = rowEl.querySelector('.barHolder');
+        const valSpan = rowEl.querySelector('#fv_'+s.key);
+        const info = document.getElementById('fi_'+s.key);
+
+        // set flex so the item can't grow beyond our % width
+        holder.style.flex = `0 0 ${widthPct}%`;
+
+        const tamRoy =
+          (s.key==='dev')  ? `TAM ${fmtCurrency(inputs.tamDev.value)} • Royalty ${fmtPercent(inputs.royDev.value)}`
+        : (s.key==='deliv')? `TAM ${fmtCurrency(inputs.tamDeliv.value)} • Royalty ${fmtPercent(inputs.royDeliv.value)}`
+        : "";
+
+        if(widthPct < THIN_PCT){
+          const mol = `${(v||0).toLocaleString()} molecules`;
+          info.textContent = tamRoy ? `${mol} • ${tamRoy}` : mol; // molecules first
+          info.style.display = 'block';
+          valSpan.style.display = 'none';
+        }else{
+          valSpan.textContent = `${(v||0).toLocaleString()} molecules`;
+          valSpan.style.display = 'inline';
+          if(tamRoy){ info.textContent = tamRoy; info.style.display='block'; }
+          else { info.textContent=""; info.style.display='none'; }
+        }
+      });
+
+      // Vertical cone – same curve, same label rules
+      const cmax = Math.max(...vals,1);
+      stages.forEach((s)=>{
+        const v = Number(inputs[s.key].value)||0;
+        const frac = v<=0?0:v/cmax;
+        const widthPct = Math.round(MIN_PCT + (100-MIN_PCT)*Math.pow(frac, GAMMA_WIDTH));
+        const rowEl = Array.from(coneStack.children).find(r => r.querySelector('#cv_'+s.key));
+        const slice = rowEl.querySelector('.slice');
+        const valSpan = rowEl.querySelector('#cv_'+s.key);
+        const info = document.getElementById('ci_'+s.key);
+
+        slice.style.width = widthPct + "%";
+
+        const tamRoy =
+          (s.key==='dev')  ? `TAM ${fmtCurrency(inputs.tamDev.value)} • Royalty ${fmtPercent(inputs.royDev.value)}`
+        : (s.key==='deliv')? `TAM ${fmtCurrency(inputs.tamDeliv.value)} • Royalty ${fmtPercent(inputs.royDeliv.value)}`
+        : "";
+
+        if(widthPct < THIN_PCT){
+          const mol = `${(v||0).toLocaleString()} molecules`;
+          info.textContent = tamRoy ? `${mol} • ${tamRoy}` : mol;
+          info.style.display='block';
+          valSpan.style.display='none';
+        }else{
+          valSpan.textContent = `${(v||0).toLocaleString()} molecules`;
+          valSpan.style.display='inline';
+          if(tamRoy){ info.textContent=tamRoy; info.style.display='block'; }
+          else { info.textContent=""; info.style.display='none'; }
+        }
+      });
+    }
+
+    // Live updates + responsive bubbles
+    Object.values(inputs).forEach(el=>{ el.addEventListener('input', update); el.addEventListener('change', update); });
+    window.addEventListener('resize', update);
+    update();
+
+    // Downloads (per section)
+    async function download(nodeId, filename){
+      const node = document.getElementById(nodeId);
+      const canvas = await html2canvas(node, {backgroundColor:null, scale:2});
+      const link = document.createElement('a'); link.download = filename; link.href = canvas.toDataURL('image/png'); link.click();
+    }
+    document.getElementById('downloadBubbles').addEventListener('click', ()=>download('capture-bubbles','pharma-bubbles.png'));
+    document.getElementById('downloadFunnel').addEventListener('click',  ()=>download('capture-funnel','pharma-funnel.png'));
+    document.getElementById('downloadCone').addEventListener('click',    ()=>download('capture-cone','pharma-cone.png'));
+  </script>
+</body>
+</html>
